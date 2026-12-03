@@ -1,0 +1,7 @@
+.env
+.env.*
+node_modules/
+demo/*.mp4
+demo/*.mp3
+demo/frames/
+.DS_Store

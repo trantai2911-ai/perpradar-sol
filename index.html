@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PerpRadar Sol — Solana Perps Borrow-Bleed, Liquidation Drift &amp; Cross-Venue Carry Terminal</title>
+  <meta name="description" content="Real-time Solana JLP Perps borrow-bleed, time-drifted liquidation curve, utilization squeeze radar, and cross-venue carry terminal powered by Jupiter Perps API, Solana Mainnet RPC & Hyperliquid." />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">SOLANA PERPS &amp; PREDICTION MARKETS HACKATHON</div>
+        <h1>PerpRadar Sol</h1>
+        <p class="subtitle">Real-time Solana Perps borrow-bleed, liquidation drift curve, utilization squeeze radar &amp; cross-venue carry analyzer.</p>
+      </div>
+      <div class="badges">
+        <span id="anchorBadge" class="chip chip-green">Epoch — · Slot —</span>
+        <span id="pdaBadge" class="chip">JLP PDA: Verifying…</span>
+        <a class="chip link-chip" href="https://github.com/trantai2911-ai/perpradar-sol" target="_blank" rel="noopener">GitHub MIT</a>
+      </div>
+    </header>
+
+    <section id="errorBanner" class="error-banner hidden"></section>
+
+    <section id="marketCards" class="market-grid"></section>
+
+    <section class="card sim-panel">
+      <div class="sim-header">
+        <div>
+          <h2>1. Position &amp; Time-Drifted Liquidation Simulator</h2>
+          <p class="muted">On pool-based Solana Perps (JLP), both longs and shorts pay continuous hourly borrow fees — silently pulling your liquidation price closer every hour.</p>
+        </div>
+        <button id="refreshBtn" class="ghost-btn" type="button">Refresh Live Feeds</button>
+      </div>
+
+      <div class="controls">
+        <div class="field">
+          <label for="marketSelect">Market</label>
+          <select id="marketSelect">
+            <option value="SOL">SOL-PERP</option>
+            <option value="ETH">ETH-PERP</option>
+            <option value="BTC">BTC-PERP</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="sideSelect">Side</label>
+          <select id="sideSelect">
+            <option value="long">LONG</option>
+            <option value="short">SHORT</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="collateralInput">Collateral (USD)</label>
+          <input id="collateralInput" type="number" min="100" step="500" value="5000" />
+        </div>
+        <div class="field">
+          <label for="leverageRange">Leverage: <strong id="leverageLabel">10x</strong></label>
+          <input id="leverageRange" type="range" min="2" max="50" step="1" value="10" />
+        </div>
+        <div class="field">
+          <label for="daysRange">Hold Horizon: <strong id="daysLabel">14d</strong></label>
+          <input id="daysRange" type="range" min="1" max="45" step="1" value="14" />
+        </div>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi">
+          <div class="kpi-lbl">T=0 Initial Liq Price</div>
+          <div id="kpiInitLiq" class="kpi-val">—</div>
+          <div id="kpiInitBuf" class="kpi-sub">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">Day-N Drifted Liq Price</div>
+          <div id="kpiDriftLiq" class="kpi-val warn">—</div>
+          <div id="kpiBufLost" class="kpi-sub">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">Total Borrow + Fee Drag</div>
+          <div id="kpiBleed" class="kpi-val">—</div>
+          <div id="kpiSurvival" class="kpi-sub">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">Cross-Venue Carry Verdict</div>
+          <div id="kpiVenue" class="kpi-val">—</div>
+          <div id="kpiCarryDiff" class="kpi-sub">—</div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="subcard">
+          <h3>Liquidation-Drift Curve (Day 0 → Day <span id="chartDaysLabel">14</span>)</h3>
+          <div id="svgChartHost" class="chart-host"></div>
+        </div>
+        <div class="subcard">
+          <h3>Net Outcome Stress Matrix (Including Borrow + Fee Drag)</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Price Move</th>
+                <th class="num">Exit Price</th>
+                <th class="num">Net PnL</th>
+                <th class="num">Net ROI</th>
+                <th>State</th>
+              </tr>
+            </thead>
+            <tbody id="stressBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="sim-header">
+        <div>
+          <h2>2. Cross-Venue Carry &amp; Utilization Squeeze Matrix (Live)</h2>
+          <p class="muted">Comparing Jupiter Perps JLP continuous borrow APR vs Hyperliquid orderbook funding APR across all 6 market-sides.</p>
+        </div>
+        <div class="actions">
+          <button id="copyBriefBtn" class="primary-btn" type="button">Copy Markdown Brief</button>
+          <button id="downloadJsonBtn" class="ghost-btn" type="button">Download JSON</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Market</th>
+              <th>Side</th>
+              <th class="num">Spot / Mark</th>
+              <th class="num">JLP Util %</th>
+              <th>Squeeze Radar</th>
+              <th class="num">JLP Borrow APR</th>
+              <th class="num">Orderbook Cost APR</th>
+              <th>Lower-Carry Venue</th>
+            </tr>
+          </thead>
+          <tbody id="matrixBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>MIT Open Source · Live data from Jupiter Perps API, Solana Mainnet JLP PDA (<code>5BUwF...tVKsq</code>) &amp; Hyperliquid · Zero wallet connection required</span>
+    </footer>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

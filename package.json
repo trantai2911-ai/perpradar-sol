@@ -1,0 +1,27 @@
+{
+  "name": "perpradar-sol",
+  "version": "1.0.0",
+  "description": "Solana Perps Borrow-Bleed, Liquidation Drift & Cross-Venue Carry Terminal powered live by Jupiter Perps API, Solana Mainnet RPC & Hyperliquid.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Tai Tran (@trantai2911)",
+  "bin": {
+    "perpradar": "./cli/perpradar.mjs"
+  },
+  "scripts": {
+    "test": "node test/test-perpradar.mjs",
+    "brief": "node cli/perpradar.mjs --market SOL --side long --collateral 5000 --leverage 10 --days 14 --format brief"
+  },
+  "keywords": [
+    "solana",
+    "perpetuals",
+    "jupiter-perps",
+    "jlp",
+    "liquidation",
+    "funding-rate",
+    "defi"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
